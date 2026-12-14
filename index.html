@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Новогодняя ёлка школы</title>
+  
+  <!-- Иконка для вкладки браузера -->
+  <link rel="icon" type="image/png" href="favicon.png">
+  
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+
+  <canvas id="starsCanvas" class="stars-canvas"></canvas>
+
+  <svg class="moon" viewBox="0 0 100 100">
+    <defs>
+      <radialGradient id="moonGrad" cx="35%" cy="35%" r="65%">
+        <stop offset="0%"  stop-color="#ffffff"/>
+        <stop offset="60%" stop-color="#f5f9ff"/>
+        <stop offset="100%" stop-color="#dbe7f5"/>
+      </radialGradient>
+      <filter id="moonGlow" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="3" result="blur"/>
+        <feMerge>
+          <feMergeNode in="blur"/>
+          <feMergeNode in="SourceGraphic"/>
+        </feMerge>
+      </filter>
+    </defs>
+    <path d="M 60 10 A 40 40 0 1 0 60 90 A 32 32 0 1 1 60 10 Z"
+          fill="url(#moonGrad)" filter="url(#moonGlow)"/>
+  </svg>
+
+  <canvas id="snowBackCanvas" class="snow-canvas back"></canvas>
+
+  <header class="topbar">
+    <h1>
+      <img src="favicon.png" alt="Ёлка" style="width: 28px; height: 28px; vertical-align: middle; margin-right: 8px; object-fit: contain;">
+      Новогодняя ёлка школы
+    </h1>
+
+    <div class="topbar-actions">
+      <button id="btnCreateBall" class="btn primary">+ Создать шар</button>
+      <button id="btnAdminLogin" class="btn">Вход админа</button>
+      <button id="btnAdminLogout" class="btn hidden">Выйти</button>
+      <button id="btnSaveAll" class="btn save hidden">💾 Сохранить изменения</button>
+      <button id="btnExportImage" class="btn hidden">🖼 Скачать PNG</button>
+      <button id="btnExportPDF" class="btn hidden">📄 Скачать PDF</button>
+    </div>
+  </header>
+
+  <button id="btnSaveMyBall" class="btn save floating-save hidden">
+    💾 Сохранить шар на ёлке
+  </button>
+
+  <main class="stage-wrap">
+    <div class="scene">
+      <!-- Ёлка -->
+      <div id="stage" class="stage">
+        <img src="tree.png" class="tree-img" alt="Ёлка" draggable="false">
+        
+        <svg id="garlandsSvg" class="garlands-svg" viewBox="0 0 860 1280" preserveAspectRatio="none">
+          <g id="garlands"></g>
+        </svg>
+
+        <div id="star" class="star">
+          <svg viewBox="0 0 100 100" width="100%" height="100%">
+            <defs>
+              <radialGradient id="starGrad" cx="50%" cy="50%" r="50%">
+                <stop offset="0%"  stop-color="#fff8c0"/>
+                <stop offset="50%" stop-color="#ffd700"/>
+                <stop offset="100%" stop-color="#ff9d00"/>
+              </radialGradient>
+            </defs>
+            <polygon points="50,4 61,38 97,38 68,60 79,95 50,73 21,95 32,60 3,38 39,38"
+                     fill="url(#starGrad)" stroke="#b8860b" stroke-width="2"/>
+          </svg>
+          <div class="star-glow"></div>
+          <div class="star-tooltip">
+            <strong id="starTooltipTitle"></strong>
+            <div id="starTooltipMsg"></div>
+          </div>
+        </div>
+
+        <div id="ballsLayer" class="balls-layer"></div>
+      </div>
+
+      <!-- Сугробы (внутри сцены, двигаются вместе с ёлкой) -->
+      <svg class="snowdrift snowdrift-back" viewBox="0 0 1200 200" preserveAspectRatio="none">
+        <path d="M0,200 L0,120 Q 60,60 150,110 T 340,120 T 540,110 T 760,120 T 980,105 T 1200,115 L1200,200 Z"
+              fill="#e8f2fb"/>
+      </svg>
+
+      <svg class="snowdrift snowdrift-front" viewBox="0 0 1200 220" preserveAspectRatio="none">
+        <path d="M0,220 L0,140 Q 80,80 190,130 T 380,135 T 570,120 T 760,135 T 960,120 T 1200,130 L1200,220 Z"
+              fill="#ffffff"/>
+        <path d="M0,220 L0,175 Q 100,130 230,165 T 470,165 T 720,155 T 960,165 T 1200,160 L1200,220 Z"
+              fill="#f0f7ff" opacity="0.9"/>
+      </svg>
+    </div>
+  </main>
+
+  <canvas id="snowFrontCanvas" class="snow-canvas front"></canvas>
+
+  <!-- Попап просмотра -->
+  <div id="viewModal" class="modal hidden">
+    <div class="modal-content view-content">
+      <button class="modal-close-x" id="btnViewClose">×</button>
+      <div class="view-ball-wrap">
+        <div id="viewBallImg" class="view-ball"></div>
+        <div id="viewStarImg" class="view-star hidden">
+          <svg viewBox="0 0 100 100" width="100%" height="100%">
+            <defs>
+              <radialGradient id="viewStarGrad" cx="50%" cy="50%" r="50%">
+                <stop offset="0%"  stop-color="#fff8c0"/>
+                <stop offset="50%" stop-color="#ffd700"/>
+                <stop offset="100%" stop-color="#ff9d00"/>
+              </radialGradient>
+            </defs>
+            <polygon points="50,4 61,38 97,38 68,60 79,95 50,73 21,95 32,60 3,38 39,38"
+                     fill="url(#viewStarGrad)" stroke="#b8860b" stroke-width="2"/>
+          </svg>
+        </div>
+      </div>
+      <div class="view-info">
+        <h2 id="viewName"></h2>
+        <div id="viewClass" class="view-class"></div>
+        <p id="viewMsg" class="view-msg"></p>
+      </div>
+      <button id="btnAdminEditFromView" class="btn primary hidden">✏️ Редактировать</button>
+    </div>
+  </div>
+
+  <!-- Модалка создания/редактирования шара -->
+  <div id="ballModal" class="modal hidden">
+    <div class="modal-content">
+      <h2 id="modalTitle">Создать шар</h2>
+      <div class="ball-preview-wrap">
+        <div id="ballPreview" class="ball-preview"></div>
+      </div>
+      <label class="field">
+        <span>Загрузить изображение (необязательно)</span>
+        <input type="file" id="imgUpload" accept="image/*">
+      </label>
+      <button type="button" id="btnClearImage" class="btn small">Убрать изображение</button>
+      <label class="field">
+        <span>Имя и фамилия</span>
+        <input id="inpName" maxlength="40" placeholder="Иван Петров">
+      </label>
+      <label class="field">
+        <span>Класс</span>
+        <input id="inpClass" maxlength="10" placeholder="7А">
+      </label>
+      <label class="field">
+        <span>Поздравление</span>
+        <textarea id="inpMsg" maxlength="300" rows="4"
+                  placeholder="С Новым годом! Пусть год принесёт только пятёрки!"></textarea>
+      </label>
+      <div class="modal-actions">
+        <button id="btnSaveBall" class="btn primary">Сохранить шар</button>
+        <button id="btnDeleteBall" class="btn danger hidden">Удалить шар</button>
+        <button id="btnCloseModal" class="btn">Отмена</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модалка звезды -->
+  <div id="starModal" class="modal hidden">
+    <div class="modal-content">
+      <h2>Звезда на макушке</h2>
+      <label class="field">
+        <span>Заголовок</span>
+        <input id="starTitle" maxlength="60" placeholder="С Новым 2026 годом!">
+      </label>
+      <label class="field">
+        <span>Поздравление</span>
+        <textarea id="starMsg" maxlength="300" rows="4"
+                  placeholder="Пусть этот год принесёт только радость!"></textarea>
+      </label>
+      <div class="modal-actions">
+        <button id="btnSaveStar" class="btn primary">Сохранить</button>
+        <button id="btnCloseStar" class="btn">Отмена</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <canvas id="tinselCanvas" class="tinsel-canvas hidden"></canvas>
+
+  <script src="app.js"></script>
+</body>
+</html>
